@@ -1,0 +1,56 @@
+# Docker Setup for EngageScore Dashboard (Optional)
+
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: engagescore-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: engagescore_db
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - engagescore-network
+
+  backend:
+    build: ./backend-python
+    container_name: engagescore-backend
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/
+      DATABASE_NAME: engagescore_db
+      FLASK_ENV: development
+    depends_on:
+      - mongodb
+    networks:
+      - engagescore-network
+    volumes:
+      - ./backend-python:/app
+
+  frontend:
+    build: ./frontend
+    container_name: engagescore-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:3001
+    depends_on:
+      - backend
+    networks:
+      - engagescore-network
+    volumes:
+      - ./frontend/src:/app/src
+
+volumes:
+  mongodb_data:
+
+networks:
+  engagescore-network:
+    driver: bridge
